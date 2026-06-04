@@ -1,0 +1,31 @@
+{
+  "id": "txy",
+  "name": "Txy",
+  "color": "#f39c12",
+  "glow": "#ffeaa7",
+  "emoji": "",
+  "hp": 1500,
+  "normalImage": "常态1.png",
+  "skills": [
+    {
+      "id": "fitness",
+      "name": "健身",
+      "trigger": "passive",
+      "probPerSec": 0.1,
+      "probIncrement": 0.01,
+      "probPer5Str": 0.01,
+      "cooldown": 2,
+      "duration": 3.0,
+      "healInterval": 0.5,
+      "healAmountLow": 10,
+      "healAmountHigh": 20,
+      "healAmountMax": 40,
+      "strengthThreshold": 50,
+      "strGain": 1,
+      "imageLow": "健身1.png",
+      "imageHigh": "健身2.png",
+      "normalImageLow": "常态1.png",
+      "normalImageHigh": "常态2.png"
+    }
+  ]
+}

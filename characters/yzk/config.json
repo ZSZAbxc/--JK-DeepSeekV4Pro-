@@ -1,0 +1,34 @@
+{
+  "id": "yzk",
+  "name": "Yzk",
+  "color": "#e74c3c",
+  "glow": "#ff7675",
+  "emoji": "",
+  "hp": 1500,
+  "normalImage": "常态.png",
+  "skills": [
+    {
+      "id": "friendCircle",
+      "name": "朋友圈",
+      "trigger": "passive",
+      "probPerSec": 0.1,
+      "probIncrement": 0.01,
+      "sentences": [
+        "你递来了2026",
+        "两人一狗的幸福日常连载中",
+        "千金难买千金笑",
+        "我的千金天天笑",
+        "梨花落后清明",
+        "她的睫毛 弯的嘴角"
+      ],
+      "baseDuration": 1.0,
+      "durationPerChar": 0.5,
+      "healMin": 6,
+      "healMax": 12,
+      "healInterval": 0.5,
+      "damageMin": 30,
+      "damageMax": 60,
+      "image": "朋友圈.png"
+    }
+  ]
+}

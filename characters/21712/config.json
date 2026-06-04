@@ -1,0 +1,53 @@
+{
+  "id": "21712",
+  "name": "21712",
+  "color": "#c8a96e",
+  "glow": "#e8d5a3",
+  "emoji": "",
+  "hp": 1500,
+  "skills": [
+    {
+      "id": "lick",
+      "name": "舔舐",
+      "trigger": "contact",
+      "duration": 2.0,
+      "damage": 40,
+      "speedBoost": 0.5,
+      "speedBoostDecay": 1.0,
+      "image": "舔舐.png",
+      "cooldown": 0
+    },
+    {
+      "id": "roar",
+      "name": "咆哮",
+      "trigger": "passive",
+      "probPerSec": 0.1,
+      "probIncrement": 0.01,
+      "cooldown": 10,
+      "duration": 2.0,
+      "waves": 3,
+      "waveInterval": 0.67,
+      "waveDuration": 1.0,
+      "waveMaxRadius": 250,
+      "damageMax": 80,
+      "damageMin": 10,
+      "slow": 0.5,
+      "slowDuration": 1.0,
+      "image": "咆哮.png"
+    },
+    {
+      "id": "blackface",
+      "name": "黑脸",
+      "trigger": "passive_damage",
+      "probPerSec": 0.1,
+      "probOnDamage": 0.5,
+      "cooldown": 10,
+      "duration": 2.5,
+      "healInterval": 0.5,
+      "healAmount": 15,
+      "invulnerable": true,
+      "image": "黑脸.png"
+    }
+  ],
+  "normalImage": "常态.png"
+}

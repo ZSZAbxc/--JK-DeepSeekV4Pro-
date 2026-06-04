@@ -1,0 +1,31 @@
+{
+  "id": "moril",
+  "name": "Moril",
+  "color": "#6c5ce7",
+  "glow": "#a29bfe",
+  "emoji": "",
+  "hp": 1500,
+  "normalImage": "常态.png",
+  "skills": [
+    {
+      "id": "tide",
+      "name": "潮汐",
+      "trigger": "passive",
+      "probPerSec": 0.15,
+      "probIncrement": 0.01,
+      "cooldown": 8,
+      "duration": 4.0,
+      "fireInterval": 0.4,
+      "projectileSpeed": 1.5,
+      "projectileSpeedDecay": 1.0,
+      "damageMin": 25,
+      "damageMax": 45,
+      "healMin": 25,
+      "healMax": 45,
+      "healImage": "回血.png",
+      "healDuration": 0.5,
+      "healDurationTide": 0.3,
+      "image": "潮汐.png"
+    }
+  ]
+}

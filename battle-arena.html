@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>神人大乱斗</title>
+<style>
+  :root {
+    --bg: #f0f2f5;
+    --surface: #ffffff;
+    --surface2: #e8ecf1;
+    --accent: #e94560;
+    --text: #333;
+    --text-dim: #888;
+    --radius: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ── Header ── */
+  header {
+    text-align: center;
+    padding: 63px 20px 27px;
+  }
+  header h1 {
+    font-size: 4.5rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, #e94560, #f39c12);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header .subtitle {
+    font-size: 2rem;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* ── Main container ── */
+  .main-container {
+    display: flex;
+    gap: 10px;
+    width: min(1890px, 98vw);
+    max-height: 80vh;
+    margin: 8px auto;
+    align-items: stretch;
+  }
+
+  /* ── Canvas wrapper ── */
+  .canvas-wrapper {
+    flex: 1 1 auto;
+    aspect-ratio: 1 / 1;
+    max-height: 100%;
+    position: relative;
+  }
+
+  /* ── Canvas ── */
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius);
+    background: #c8daf5;
+    box-shadow: 0 0 8px rgba(0,0,0,0.04);
+  }
+  canvas.hidden { display: none; }
+
+  /* ── Skill panel sides ── */
+  .skill-panel-side {
+    width: 330px;
+    flex: 0 0 330px;
+    display: none;
+    flex-direction: column;
+    gap: 18px;
+    overflow-y: auto;
+  }
+  .skill-panel-side.visible { display: flex; }
+  .skill-panel-side .fighter-skills {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 21px;
+    border: 2px solid #e0e0e0;
+  }
+  .skill-panel-side .fighter-skills h3 {
+    font-size: 1.43rem;
+    margin-bottom: 15px;
+    text-align: center;
+  }
+  .skill-panel-side .skill-item {
+    margin-bottom: 15px;
+    border-top: 1px solid #eee;
+    padding-top: 12px;
+  }
+  .skill-panel-side .skill-name {
+    font-size: 1.23rem;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .skill-panel-side .cd-bar-bg {
+    height: 12px;
+    border-radius: 6px;
+    background: #e0e0e0;
+    margin-bottom: 4px;
+    overflow: hidden;
+  }
+  .skill-panel-side .cd-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: #3498db;
+    transition: width 0.1s linear;
+  }
+  .skill-panel-side .cd-bar-fill.ready { background: #2ecc71; }
+  .skill-panel-side .cd-text {
+    font-size: 1.05rem;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+  .skill-panel-side .skill-btn {
+    width: 100%;
+    padding: 8px 0;
+    font-size: 1.17rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    background: #3498db;
+    color: #fff;
+    transition: all 0.15s;
+  }
+  .skill-panel-side .skill-btn:hover:not(:disabled) {
+    background: #2980b9;
+  }
+  .skill-panel-side .skill-btn:disabled {
+    background: #bbb;
+    cursor: not-allowed;
+  }
+  .skill-panel-side .skill-btn.flash {
+    animation: btnFlash 0.3s ease-out;
+  }
+  @keyframes btnFlash {
+    0% { transform: scale(1); box-shadow: 0 0 10px #f39c12; }
+    50% { transform: scale(1.08); box-shadow: 0 0 20px #f39c12; }
+    100% { transform: scale(1); box-shadow: 0 0 0 #f39c12; }
+  }
+
+  /* ── Selection overlay ── */
+  #selection-panel {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 54px;
+    transition: opacity 0.3s;
+  }
+  #selection-panel.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #selection-panel h2 {
+    font-size: 2.93rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  #selection-panel .pick-hint {
+    font-size: 1.92rem;
+    color: var(--text-dim);
+    margin-top: -12px;
+  }
+
+  /* roster grid */
+  .roster {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 18px;
+    max-width: 1080px;
+  }
+  .char-card {
+    width: 225px;
+    padding: 32px 18px;
+    border-radius: var(--radius);
+    background: var(--surface2);
+    border: 2px solid transparent;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+  }
+  .char-card:hover {
+    border-color: rgba(0,0,0,0.12);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+  }
+  .char-card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 20px rgba(233, 69, 96, 0.5);
+    background: #fff5f7;
+  }
+  .char-card.pick1 { border-color: #f39c12; box-shadow: 0 0 20px rgba(243,156,18,0.5); }
+  .char-card.pick2 { border-color: #e94560; box-shadow: 0 0 20px rgba(233,69,96,0.5); }
+  .char-card .avatar {
+    width: 108px; height: 108px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 4rem;
+    background: rgba(0,0,0,0.04);
+  }
+  .char-card .name {
+    font-size: 1.92rem;
+    font-weight: 600;
+  }
+  .char-card .badge {
+    font-size: 1.58rem;
+    padding: 5px 18px;
+    border-radius: 23px;
+    background: rgba(0,0,0,0.04);
+    color: var(--text-dim);
+  }
+  .char-card .badge.selected-badge {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  /* picked slots */
+  .picked-slots {
+    display: flex;
+    gap: 30px;
+    align-items: center;
+  }
+  .picked-slot {
+    width: 144px; height: 144px;
+    border-radius: 50%;
+    border: 2px dashed #ccc;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.58rem;
+    color: #aaa;
+    background: rgba(0,0,0,0.03);
+    transition: all 0.2s;
+  }
+  .picked-slot.filled {
+    border-style: solid;
+    font-size: 4.5rem;
+    background: rgba(0,0,0,0.05);
+    box-shadow: 0 0 16px rgba(0,0,0,0.08);
+  }
+  .picked-slot.slot1.filled { border-color: #f39c12; }
+  .picked-slot.slot2.filled { border-color: #e94560; }
+  .vs-text {
+    font-size: 2.48rem;
+    font-weight: 700;
+    color: var(--text-dim);
+  }
+
+  /* start button */
+  #btn-start {
+    padding: 27px 90px;
+    font-size: 2.37rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 45px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #e94560, #c0392b);
+    color: #fff;
+    letter-spacing: 1.5px;
+    transition: all 0.2s;
+    box-shadow: 0 4px 16px rgba(233,69,96,0.3);
+  }
+  #btn-start:hover:not(:disabled) {
+    transform: scale(1.04);
+    box-shadow: 0 6px 24px rgba(233,69,96,0.5);
+  }
+  #btn-start:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    filter: grayscale(0.5);
+  }
+
+  /* ── Controls bar ── */
+  .controls {
+    display: flex;
+    gap: 27px;
+    margin-top: 23px;
+    align-items: center;
+  }
+  #btn-reset {
+    padding: 23px 63px;
+    font-size: 2.03rem;
+    font-weight: 600;
+    border: 1px solid #ccc;
+    border-radius: 54px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text);
+    transition: all 0.2s;
+  }
+  #btn-reset:hover {
+    background: rgba(0,0,0,0.04);
+    border-color: #999;
+  }
+
+  .fps-counter {
+    font-size: 1.7rem;
+    color: var(--text-dim);
+    margin-left: 18px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 1200px) {
+    .char-card { width: 180px; padding: 22px 9px; }
+    .char-card .avatar { width: 86px; height: 86px; font-size: 3.15rem; }
+    .char-card .name { font-size: 1.62rem; }
+    header h1 { font-size: 3.38rem; }
+    #skill-panel-left, #skill-panel-right { width: 240px; flex: 0 0 240px; }
+    #btn-start { padding: 22px 70px; font-size: 1.9rem; }
+    #btn-reset { padding: 18px 50px; font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚔️ 神人大乱斗</h1>
+  <p class="subtitle">JK专篇角色引入</p>
+</header>
+
+<div class="main-container">
+  <!-- P1 skill panel (left side) -->
+  <div id="skill-panel-left" class="skill-panel-side">
+    <div class="fighter-skills" id="skills-p1">
+      <h3 id="skills-p1-name">P1</h3>
+    </div>
+  </div>
+
+  <div class="canvas-wrapper">
+    <canvas id="arena" width="3240" height="3240"></canvas>
+
+    <!-- Selection panel overlaid on canvas -->
+    <div id="selection-panel">
+      <h2>选择出战角色</h2>
+      <p class="pick-hint">点击两名角色（可重复选择同一角色）</p>
+
+      <div class="picked-slots">
+        <div class="picked-slot slot1" id="slot1">?</div>
+        <span class="vs-text">VS</span>
+        <div class="picked-slot slot2" id="slot2">?</div>
+      </div>
+
+      <div class="roster" id="roster"></div>
+
+      <button id="btn-start" disabled>⚡ 开始战斗</button>
+    </div>
+  </div>
+
+  <!-- P2 skill panel (right side) -->
+  <div id="skill-panel-right" class="skill-panel-side">
+    <div class="fighter-skills" id="skills-p2">
+      <h3 id="skills-p2-name">P2</h3>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="btn-reset">🔄 重新选择</button>
+  <span class="fps-counter" id="fps"></span>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════
+
+const ROSTER_FALLBACK = [
+  { id: "21712", name: "21712", color: "#c8a96e", glow: "#e8d5a3", emoji: "", avatar: "", skills: [] },
+  { id: "moril",  name: "Moril", color: "#6c5ce7", glow: "#a29bfe", emoji: "", avatar: "", skills: [] },
+  { id: "txy",    name: "Txy",  color: "#f39c12", glow: "#ffeaa7", emoji: "", avatar: "", skills: [] },
+  { id: "yzk",    name: "Yzk",  color: "#e74c3c", glow: "#ff7675", emoji: "", avatar: "", skills: [] },
+];
+
+let roster = [];
+
+const SPEED = 788;
+const RADIUS = 243;
+const FIXED_DT = 1 / 120;
+const MAX_DT = 1 / 30;
+
+// ═══════════════════════════════════════
+//  DOM REFS
+// ═══════════════════════════════════════
+
+const canvas = document.getElementById('arena');
+const ctx = canvas.getContext('2d');
+const selectionPanel = document.getElementById('selection-panel');
+const rosterEl = document.getElementById('roster');
+const btnStart = document.getElementById('btn-start');
+const btnReset = document.getElementById('btn-reset');
+const slot1El = document.getElementById('slot1');
+const slot2El = document.getElementById('slot2');
+const fpsEl = document.getElementById('fps');
+const skillPanelLeft = document.getElementById('skill-panel-left');
+const skillPanelRight = document.getElementById('skill-panel-right');
+const skillsP1 = document.getElementById('skills-p1');
+const skillsP2 = document.getElementById('skills-p2');
+const skillsP1Name = document.getElementById('skills-p1-name');
+const skillsP2Name = document.getElementById('skills-p2-name');
+
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+
+let gameState = 'selection';
+let picks = [null, null];
+let fighters = [];
+let animId = null;
+let lastTime = 0;
+let accumulator = 0;
+let fpsFrames = 0, fpsTime = 0, fpsValue = 0;
+let gameTime = 0;
+let shockwaves = [];
+let projectiles = [];
+let floatingTexts = [];
+let imageCache = {};
+let winner = null;              // index of winning fighter (0 or 1), null = game ongoing
+
+// ═══════════════════════════════════════
+//  IMAGE LOADING
+// ═══════════════════════════════════════
+
+function loadImage(src) {
+  if (!src) return null;
+  if (imageCache[src]) return imageCache[src];
+  const img = new Image();
+  img.src = src;
+  imageCache[src] = img;
+  return img;
+}
+
+function preloadCharImages(ch) {
+  if (!ch.skills) return;
+  const dir = `characters/${ch.id}/`;
+  for (const sk of ch.skills) {
+    if (sk.image) loadImage(dir + sk.image);
+  }
+}
+
+// ═══════════════════════════════════════
+//  LOAD CHARACTERS FROM DIRECTORIES
+// ═══════════════════════════════════════
+
+async function loadCharacters() {
+  try {
+    const resp = await fetch('characters/index.json');
+    if (!resp.ok) throw new Error('index not found');
+    const dirs = await resp.json();
+    const chars = [];
+    for (const dir of dirs) {
+      try {
+        const cfgResp = await fetch(`characters/${dir}/config.json`);
+        if (!cfgResp.ok) continue;
+        const cfg = await cfgResp.json();
+        cfg.avatar = `characters/${dir}/${cfg.normalImage || '常态.png'}`;
+        chars.push(cfg);
+      } catch (e) {
+        console.warn(`Failed to load character/${dir}:`, e);
+      }
+    }
+    if (chars.length > 0) { roster = chars; }
+  } catch (e) { console.warn('Directory loading failed, using fallback:', e.message); }
+
+  if (roster.length === 0) { roster = ROSTER_FALLBACK; }
+
+  buildRoster();
+  updateSlots();
+}
+
+// ═══════════════════════════════════════
+//  INIT ROSTER UI
+// ═══════════════════════════════════════
+
+function buildRoster() {
+  rosterEl.innerHTML = '';
+  roster.forEach((ch, i) => {
+    const card = document.createElement('div');
+    card.className = 'char-card';
+    card.dataset.index = i;
+    const skillCount = ch.skills ? ch.skills.length : 0;
+    // Use 常态.png as avatar background, or fallback to color + emoji
+    const avatarDiv = document.createElement('div');
+    avatarDiv.className = 'avatar';
+    if (ch.avatar) {
+      avatarDiv.style.backgroundImage = `url('${ch.avatar}')`;
+      avatarDiv.style.backgroundSize = 'cover';
+      avatarDiv.style.backgroundPosition = 'center';
+    } else {
+      avatarDiv.style.color = ch.color;
+      avatarDiv.textContent = ch.emoji;
+    }
+    card.appendChild(avatarDiv);
+
+    const nameDiv = document.createElement('div');
+    nameDiv.className = 'name';
+    nameDiv.style.color = ch.color;
+    nameDiv.textContent = ch.name;
+    card.appendChild(nameDiv);
+
+    const badgeDiv = document.createElement('div');
+    badgeDiv.className = 'badge';
+    badgeDiv.textContent = skillCount > 0 ? skillCount + '技能' : '无技能';
+    card.appendChild(badgeDiv);
+
+    card.addEventListener('click', () => onPick(i, card));
+    rosterEl.appendChild(card);
+  });
+}
+
+function onPick(index, cardEl) {
+  if (gameState !== 'selection') return;
+  if (picks[0] === index) { picks[0] = null; cardEl.classList.remove('pick1'); updateSlots(); updateCardStyles(); btnStart.disabled = true; return; }
+  if (picks[1] === index) { picks[1] = null; cardEl.classList.remove('pick2'); updateSlots(); updateCardStyles(); btnStart.disabled = true; return; }
+  if (picks[0] === null) { picks[0] = index; cardEl.classList.add('pick1'); }
+  else if (picks[1] === null) { picks[1] = index; cardEl.classList.add('pick2'); }
+  else { document.querySelector('.char-card.pick1')?.classList.remove('pick1'); picks[0] = picks[1]; picks[1] = index; updateCardStyles(); }
+  updateSlots();
+  btnStart.disabled = (picks[0] === null || picks[1] === null);
+}
+
+function updateCardStyles() {
+  document.querySelectorAll('.char-card').forEach(c => c.classList.remove('pick1', 'pick2'));
+  if (picks[0] !== null) { const c = document.querySelector(`.char-card[data-index="${picks[0]}"]`); if (c) c.classList.add('pick1'); }
+  if (picks[1] !== null) { const c = document.querySelector(`.char-card[data-index="${picks[1]}"]`); if (c) c.classList.add('pick2'); }
+}
+
+function updateSlots() {
+  const s1 = picks[0] !== null ? roster[picks[0]] : null;
+  const s2 = picks[1] !== null ? roster[picks[1]] : null;
+
+  function fillSlot(el, s) {
+    el.classList.toggle('filled', !!s);
+    if (s && s.avatar) {
+      el.style.backgroundImage = `url('${s.avatar}')`;
+      el.style.backgroundSize = 'cover';
+      el.style.backgroundPosition = 'center';
+      el.style.color = '';
+      el.textContent = '';
+    } else {
+      el.style.backgroundImage = '';
+      el.style.color = s ? s.color : '';
+      el.textContent = s ? (s.emoji || s.name) : '?';
+    }
+  }
+  fillSlot(slot1El, s1);
+  fillSlot(slot2El, s2);
+}
+
+// ═══════════════════════════════════════
+//  SKILL SYSTEM HELPERS
+// ═══════════════════════════════════════
+
+function getSkillCfg(f, skillId) {
+  if (!f.skills) return null;
+  return f.skills.find(s => s.id === skillId) || null;
+}
+
+function computeSpeedMultiplier(f) {
+  let mul = 1;
+  for (const e of f.effects) {
+    if (e.type === 'speedBoost') mul += e.value;
+    else if (e.type === 'slow') mul *= (1 - e.value);
+  }
+  return Math.max(mul, 0.1);
+}
+
+// ═══════════════════════════════════════
+//  DAMAGE / FLOATING TEXT
+// ═══════════════════════════════════════
+
+function addFloatingText(x, y, text, color) {
+  floatingTexts.push({ x, y, text, color, timer: 1.2, maxTimer: 1.2, vy: -120 });
+}
+
+function dealDamage(target, amount, source) {
+  if (target.invulnerable || target.dead) {
+    addFloatingText(target.x, target.y - target.radius - 20, 'miss', '#fff');
+    checkDamageReaction(target, source);
+    return 0;
+  }
+  const actual = Math.min(amount, target.hp);
+  target.hp -= actual;
+  addFloatingText(target.x, target.y - target.radius - 20, '-' + Math.round(actual), '#e74c3c');
+  checkDamageReaction(target, source);
+  checkDeath(target);
+  return actual;
+}
+
+function checkDeath(f) {
+  if (f.hp <= 0 && !f.dead) {
+    f.hp = 0;
+    f.dead = true;
+    f.state = 'normal';
+    f.stateTimer = 0;
+    f.stateImage = f.normalImg || null;
+    f.invulnerable = false;
+    f.effects = [];
+    // Mark winner (the other fighter)
+    const fi = fighters.indexOf(f);
+    if (fi >= 0) {
+      const winnerIdx = fi === 0 ? 1 : 0;
+      winner = winnerIdx;
+      fighters[winnerIdx].invulnerable = true;
+    }
+  }
+}
+
+function checkDamageReaction(target, source) {
+  const bfCfg = getSkillCfg(target, 'blackface');
+  if (!bfCfg || target.state !== 'normal') return;
+  if (target.cooldowns.blackface > 0) return;
+  if (Math.random() < (bfCfg.probOnDamage || 0.5)) {
+    triggerSkill(target, 'blackface');
+  }
+}
+
+// ═══════════════════════════════════════
+//  TRIGGER SKILL
+// ═══════════════════════════════════════
+
+function triggerSkill(f, skillId) {
+  if (f.dead || winner !== null) return;
+  const cfg = getSkillCfg(f, skillId);
+  if (!cfg) return;
+
+  const dir = `characters/${f.id}/`;
+
+  if (skillId === 'lick') {
+    // Contact-triggered: lick
+    f.state = 'licking';
+    f.stateTimer = cfg.duration;
+    f.stateImage = loadImage(dir + cfg.image);
+    // Set cooldown (no hard cooldown but state-based)
+    f.cooldowns.lick = cfg.duration;
+    // Speed boost effect
+    f.effects.push({ type: 'speedBoost', value: cfg.speedBoost, initialValue: cfg.speedBoost, timer: cfg.speedBoostDecay, maxTimer: cfg.speedBoostDecay });
+  }
+  else if (skillId === 'roar') {
+    f.state = 'roaring';
+    f.stateTimer = cfg.duration;
+    f.stateImage = loadImage(dir + cfg.image);
+    f.cooldowns.roar = cfg.cooldown;
+    f.roarProbAccum = 0; // reset accumulator for next cycle
+    // Schedule 3 waves
+    const interval = cfg.waveInterval;
+    for (let i = 0; i < cfg.waves; i++) {
+      shockwaves.push({
+        delay: i * interval,
+        timer: 0,
+        owner: f,
+        radius: 0,
+        maxRadius: Math.sqrt(canvas.width**2 + canvas.height**2), // full arena diagonal (damage=10 at edge, 80 at center)
+        duration: cfg.waveDuration * 2.6, // +160% slower spread (original: 1.0, then 2.0, now 2.6)
+        damageMax: cfg.damageMax,
+        damageMin: cfg.damageMin,
+        slow: cfg.slow,
+        slowDuration: cfg.slowDuration,
+        active: false,
+      });
+    }
+  }
+  else if (skillId === 'blackface') {
+    f.state = 'blackface';
+    f.stateTimer = cfg.duration;
+    f.stateImage = loadImage(dir + cfg.image);
+    f.cooldowns.blackface = cfg.cooldown;
+    f.invulnerable = true;
+  }
+  else if (skillId === 'tide') {
+    f.state = 'tiding';
+    // Count alive projectiles from this owner, reduce duration by 0.4s each
+    const aliveCount = projectiles.filter(p => p.owner === f && p.alive).length;
+    const dur = Math.max(0.5, (cfg.duration || 4) - aliveCount * 0.4);
+    f.stateTimer = dur;
+    f.stateImage = loadImage(dir + cfg.image);
+    f.tideFireTick = 0;
+    f.tideUsed = [];
+    f.tideSpeedBonus = 0;
+    f.cooldowns.tide = 8;
+  }
+  else if (skillId === 'fitness') {
+    f.state = 'fitting';
+    // Random duration 2~4s in 0.5 steps
+    const dur = 2 + Math.floor(Math.random() * 5) * 0.5;
+    f.stateTimer = dur;
+    const isHigh = f.strength >= (cfg.strengthThreshold || 50);
+    f.stateImage = loadImage(dir + (isHigh ? cfg.imageHigh : cfg.imageLow));
+    f.cooldowns.fitness = cfg.cooldown;
+    f.fitTick = 0;
+  }
+  else if (skillId === 'friendCircle') {
+    // Pick random sentence
+    const sentences = cfg.sentences || [];
+    const sentence = sentences[Math.floor(Math.random() * sentences.length)] || '朋友圈';
+    f.fcSentence = sentence;
+    f.fcChars = [];      // collected characters (text + position)
+    f.fcIndex = 0;       // next char index to spawn
+    f.fcTick = 0;
+    f.state = 'friendCircle';
+    const baseDur = cfg.baseDuration || 1;
+    const perChar = cfg.durationPerChar || 0.5;
+    f.stateTimer = baseDur + sentence.length * perChar;
+    f.stateImage = loadImage(dir + cfg.image);
+    f.cooldowns.friendCircle = sentence.length; // CD = character count
+  }
+  // Flash button in skill panel
+  flashSkillBtn(f, skillId);
+}
+
+// ═══════════════════════════════════════
+//  SKILL PANEL UI
+// ═══════════════════════════════════════
+
+function buildSkillPanel() {
+  for (let fi = 0; fi < 2; fi++) {
+    const f = fighters[fi];
+    const container = fi === 0 ? skillsP1 : skillsP2;
+    const nameEl = fi === 0 ? skillsP1Name : skillsP2Name;
+    nameEl.textContent = f.name;
+    nameEl.style.color = f.color;
+    container.querySelectorAll('.skill-item').forEach(e => e.remove());
+
+    if (!f.skills || f.skills.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'font-size:0.75rem;color:var(--text-dim);text-align:center;padding:12px 0;';
+      empty.textContent = '无技能';
+      container.appendChild(empty);
+      continue;
+    }
+
+    for (const sk of f.skills) {
+      const item = document.createElement('div');
+      item.className = 'skill-item';
+      item.dataset.skillId = sk.id;
+      item.dataset.fighterIdx = fi;
+
+      const nameDiv = document.createElement('div');
+      nameDiv.className = 'skill-name';
+      nameDiv.textContent = sk.name;
+      item.appendChild(nameDiv);
+
+      const cdText = document.createElement('div');
+      cdText.className = 'cd-text';
+      cdText.textContent = '就绪';
+      item.appendChild(cdText);
+
+      const cdBg = document.createElement('div');
+      cdBg.className = 'cd-bar-bg';
+
+      const cdFill = document.createElement('div');
+      cdFill.className = 'cd-bar-fill ready';
+      cdFill.style.width = '100%';
+      cdBg.appendChild(cdFill);
+      item.appendChild(cdBg);
+
+      const btn = document.createElement('button');
+      btn.className = 'skill-btn';
+      btn.textContent = '发动';
+      btn.addEventListener('click', () => manualSkill(fi, sk.id));
+      item.appendChild(btn);
+
+      container.appendChild(item);
+    }
+  }
+}
+
+function manualSkill(fi, skillId) {
+  const f = fighters[fi];
+  if (!f || f.dead || f.state !== 'normal' || winner !== null) return;
+  const cfg = getSkillCfg(f, skillId);
+  if (!cfg) return;
+  const cd = f.cooldowns[skillId];
+  if (cd !== undefined && cd > 0) return;
+  triggerSkill(f, skillId);
+}
+
+function flashSkillBtn(f, skillId) {
+  const fi = fighters.indexOf(f);
+  if (fi < 0) return;
+  const container = fi === 0 ? skillsP1 : skillsP2;
+  const item = container.querySelector(`.skill-item[data-skill-id="${skillId}"]`);
+  if (!item) return;
+  const btn = item.querySelector('.skill-btn');
+  if (!btn) return;
+  btn.classList.remove('flash');
+  void btn.offsetWidth; // force reflow
+  btn.classList.add('flash');
+}
+
+function updateSkillPanel(dt) {
+  for (let fi = 0; fi < 2; fi++) {
+    const f = fighters[fi];
+    const container = fi === 0 ? skillsP1 : skillsP2;
+    if (!f || !f.skills) continue;
+    for (const sk of f.skills) {
+      const item = container.querySelector(`.skill-item[data-skill-id="${sk.id}"]`);
+      if (!item) continue;
+      const cdText = item.querySelector('.cd-text');
+      const cdFill = item.querySelector('.cd-bar-fill');
+      const btn = item.querySelector('.skill-btn');
+
+      const cdVal = f.cooldowns[sk.id] || 0;
+      let maxCD = 0;
+      // Determine max CD from config
+      if (sk.id === 'roar' || sk.id === 'blackface') maxCD = sk.cooldown || 10;
+      else if (sk.id === 'lick') maxCD = sk.duration || 2;
+      else if (sk.id === 'tide') maxCD = 8;
+      else if (sk.id === 'fitness') maxCD = sk.cooldown || 2;
+      else if (sk.id === 'friendCircle') maxCD = 9; // max sentence length
+      else maxCD = sk.cooldown || sk.duration || 10;
+
+      if (cdVal <= 0) {
+        cdText.textContent = '就绪';
+        cdFill.style.width = '100%';
+        cdFill.classList.add('ready');
+        btn.disabled = (winner !== null || f.dead || f.state !== 'normal');
+      } else {
+        cdText.textContent = `CD ${cdVal.toFixed(1)}s`;
+        const pct = maxCD > 0 ? ((maxCD - cdVal) / maxCD * 100) : 0;
+        cdFill.style.width = Math.max(pct, 0) + '%';
+        cdFill.classList.remove('ready');
+        btn.disabled = true;
+      }
+    }
+  }
+}
+
+// ═══════════════════════════════════════
+//  BATTLE SETUP
+// ═══════════════════════════════════════
+
+function randomVelocity() {
+  const angle = Math.random() * 2 * Math.PI;
+  return { vx: Math.cos(angle) * SPEED, vy: Math.sin(angle) * SPEED };
+}
+
+function nonOverlappingPositions(r) {
+  const W = canvas.width, H = canvas.height, margin = r + 10;
+  for (let i = 0; i < 200; i++) {
+    const x1 = margin + Math.random() * (W - 2*margin), y1 = margin + Math.random() * (H - 2*margin);
+    const x2 = margin + Math.random() * (W - 2*margin), y2 = margin + Math.random() * (H - 2*margin);
+    if (Math.hypot(x2-x1, y2-y1) >= r*2 + 20) return { x1, y1, x2, y2 };
+  }
+  return { x1: margin + 60, y1: H/2, x2: W - margin - 60, y2: H/2 };
+}
+
+function buildFighter(tpl, x, y, vx, vy) {
+  const charsDir = `characters/${tpl.id}/`;
+  // Load skill images + normal image
+  const normalImg = tpl.normalImage ? loadImage(charsDir + tpl.normalImage) : null;
+  const skillImgs = {};
+  if (tpl.skills) {
+    for (const sk of tpl.skills) {
+      if (sk.image) skillImgs[sk.id] = loadImage(charsDir + sk.image);
+    }
+  }
+  const fighter = {
+    ...tpl,
+    x, y, vx, vy,
+    radius: RADIUS,
+    hp: tpl.hp || 1500,
+    maxHp: tpl.hp || 1500,
+    state: 'normal',
+    stateTimer: 0,
+    stateImage: normalImg,
+    normalImg,
+    cooldowns: {},
+    roarProbAccum: 0,
+    tideFireTick: 0,
+    tideUsed: [],
+    tideSpeedBonus: 0,
+    effects: [],
+    speedMultiplier: 1,
+    invulnerable: false,
+    skillImgs,
+    healTick: 0,
+  };
+  // Only set strength for characters with the fitness skill
+  if (tpl.skills && tpl.skills.some(s => s.id === 'fitness')) {
+    fighter.strength = 0;
+    fighter.strengthMax = 100;
+    fighter.fitnessProbAccum = 0;
+    fighter.fitTick = 0;
+  }
+  // Only set friendCircle vars for yzk
+  if (tpl.skills && tpl.skills.some(s => s.id === 'friendCircle')) {
+    fighter.fcProbAccum = 0;
+  }
+  // Init cooldowns from skills
+  if (tpl.skills) for (const sk of tpl.skills) fighter.cooldowns[sk.id] = 0;
+  return fighter;
+}
+
+function spawnFighters() {
+  const pos = nonOverlappingPositions(RADIUS);
+  const v1 = randomVelocity(), v2 = randomVelocity();
+  fighters = [
+    buildFighter(roster[picks[0]], pos.x1, pos.y1, v1.vx, v1.vy),
+    buildFighter(roster[picks[1]], pos.x2, pos.y2, v2.vx, v2.vy),
+  ];
+}
+
+function startBattle() {
+  if (picks[0] === null || picks[1] === null) return;
+  gameState = 'battle';
+  selectionPanel.classList.add('hidden');
+  canvas.classList.remove('hidden');
+  spawnFighters();
+  buildSkillPanel();
+  skillPanelLeft.classList.add('visible');
+  skillPanelRight.classList.add('visible');
+  winner = null;
+  gameTime = 0;
+  shockwaves = [];
+  projectiles = [];
+  floatingTexts = [];
+  staticCheckAccum = 0;
+  lastTime = 0; accumulator = 0; fpsFrames = 0; fpsTime = 0; fpsValue = 0; fpsEl.textContent = '';
+  if (animId) cancelAnimationFrame(animId);
+  animId = requestAnimationFrame(loop);
+}
+
+function resetToSelection() {
+  gameState = 'selection';
+  if (animId) { cancelAnimationFrame(animId); animId = null; }
+  picks = [null, null]; fighters = []; shockwaves = []; projectiles = []; floatingTexts = []; winner = null;
+  skillPanelLeft.classList.remove('visible');
+  skillPanelRight.classList.remove('visible');
+  selectionPanel.classList.remove('hidden'); canvas.classList.add('hidden');
+  btnStart.disabled = true;
+  updateSlots(); updateCardStyles();
+  document.querySelectorAll('.char-card').forEach(c => { c.classList.remove('pick1','pick2'); });
+  fpsEl.textContent = ''; ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+// ═══════════════════════════════════════
+//  PHYSICS
+// ═══════════════════════════════════════
+
+function clampPosition(f) {
+  const W = canvas.width, H = canvas.height, r = f.radius;
+  if (f.x - r < 0) { f.x = r; f.vx = Math.abs(f.vx); }
+  if (f.x + r > W) { f.x = W - r; f.vx = -Math.abs(f.vx); }
+  if (f.y - r < 0) { f.y = r; f.vy = Math.abs(f.vy); }
+  if (f.y + r > H) { f.y = H - r; f.vy = -Math.abs(f.vy); }
+}
+
+function resolveCircleCollision(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  const minDist = a.radius + b.radius;
+  if (dist >= minDist || dist === 0) return false;
+
+  const nx = dx/dist, ny = dy/dist;
+  const overlap = minDist - dist, half = overlap/2;
+  a.x -= nx*half; a.y -= ny*half;
+  b.x += nx*half; b.y += ny*half;
+
+  const relVn = (b.vx-a.vx)*nx + (b.vy-a.vy)*ny;
+  if (relVn >= 0) return true; // already separating
+
+  const aVn = a.vx*nx + a.vy*ny;
+  const bVn = b.vx*nx + b.vy*ny;
+  a.vx -= 2*aVn*nx; a.vy -= 2*aVn*ny;
+  b.vx -= 2*bVn*nx; b.vy -= 2*bVn*ny;
+
+  // ── Contact skill triggers ──
+  handleContactSkills(a, b);
+
+  return true;
+}
+
+function handleContactSkills(a, b) {
+  if (a.dead || b.dead) return;
+  // a's lick: if normal state and contacts enemy b
+  if (a.state === 'normal' && getSkillCfg(a, 'lick')) {
+    const cfg = getSkillCfg(a, 'lick');
+    triggerSkill(a, 'lick');
+    dealDamage(b, cfg.damage || 40, a);
+    const healed = Math.min(20, a.maxHp - a.hp);
+    if (healed > 0) { a.hp += healed; addFloatingText(a.x, a.y - a.radius - 20, '+' + healed, '#2ecc71'); }
+  }
+  // b's lick: if normal state and contacts enemy a
+  if (b.state === 'normal' && getSkillCfg(b, 'lick')) {
+    const cfg = getSkillCfg(b, 'lick');
+    triggerSkill(b, 'lick');
+    dealDamage(a, cfg.damage || 40, b);
+    const healed = Math.min(20, b.maxHp - b.hp);
+    if (healed > 0) { b.hp += healed; addFloatingText(b.x, b.y - b.radius - 20, '+' + healed, '#2ecc71'); }
+  }
+  // Txy strength contact: deals 10 + 2*str, pushes enemy back, gives enemy speed burst
+  handleTxyContact(a, b);
+}
+
+function handleTxyContact(a, b) {
+  if (a.dead || b.dead || winner !== null) return;
+  if (a.strength !== undefined) {
+    const dmg = 10 + 2 * a.strength;
+    dealDamage(b, dmg, a);
+    const dur = 0.5 + Math.floor(a.strength / 10) * 0.1;
+    b.effects.push({ type: 'speedBoost', value: a.strength / 100, initialValue: a.strength / 100, timer: dur + 1.0, maxTimer: dur + 1.0, hold: dur });
+    // Ensure a bounces away from b
+    const ndx = a.x - b.x, ndy = a.y - b.y;
+    const ndist = Math.sqrt(ndx*ndx + ndy*ndy) || 1;
+    a.vx = (ndx / ndist) * SPEED;
+    a.vy = (ndy / ndist) * SPEED;
+  }
+  if (b.strength !== undefined) {
+    const dmg = 10 + 2 * b.strength;
+    dealDamage(a, dmg, b);
+    const dur = 0.5 + Math.floor(b.strength / 10) * 0.1;
+    a.effects.push({ type: 'speedBoost', value: b.strength / 100, initialValue: b.strength / 100, timer: dur + 1.0, maxTimer: dur + 1.0, hold: dur });
+    // Ensure b bounces away from a
+    const ndx = b.x - a.x, ndy = b.y - a.y;
+    const ndist = Math.sqrt(ndx*ndx + ndy*ndy) || 1;
+    b.vx = (ndx / ndist) * SPEED;
+    b.vy = (ndy / ndist) * SPEED;
+  }
+}
+
+// ═══════════════════════════════════════
+//  UPDATE (per tick)
+// ═══════════════════════════════════════
+
+function update(dt) {
+  gameTime += dt;
+
+  // If game is over, skip all gameplay logic
+  if (winner !== null) return;
+
+  // Dynamic radius based on strength
+  for (const f of fighters) {
+    if (f.strength !== undefined) {
+      f.radius = RADIUS * (1 + f.strength / 100);
+    }
+  }
+
+  for (const f of fighters) {
+    if (f.dead) continue;
+    // Apply speed multiplier
+    f.speedMultiplier = computeSpeedMultiplier(f);
+    const spd = SPEED * f.speedMultiplier;
+    const currentSpeed = Math.sqrt(f.vx*f.vx + f.vy*f.vy);
+    if (currentSpeed > 0.001) {
+      const ratio = spd / currentSpeed;
+      f.vx *= ratio; f.vy *= ratio;
+    }
+  }
+
+  // Move
+  for (const f of fighters) {
+    if (f.dead) continue;
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+  }
+
+  // Wall collisions
+  for (const f of fighters) {
+    if (f.dead) continue;
+    clampPosition(f);
+  }
+
+  // Fighter-fighter collision
+  if (!fighters[0].dead && !fighters[1].dead) {
+    resolveCircleCollision(fighters[0], fighters[1]);
+  }
+
+  // ── Update state timers ──
+  for (const f of fighters) {
+    if (f.dead) continue;
+    if (f.stateTimer > 0) {
+      f.stateTimer -= dt;
+      if (f.stateTimer <= 0) {
+        // Revert to normal unless another skill triggered
+        revertToNormal(f);
+      }
+    }
+  }
+
+  // ── Update cooldowns ──
+  for (const f of fighters) {
+    for (const k in f.cooldowns) {
+      if (f.cooldowns[k] > 0) f.cooldowns[k] -= dt;
+    }
+  }
+
+  // ── Tide projectile spawning ──
+  for (const f of fighters) {
+    if (f.state !== 'tiding') continue;
+    const tideCfg = getSkillCfg(f, 'tide');
+    if (!tideCfg) continue;
+    f.tideFireTick += dt;
+    const enemy = fighters.find(ff => ff !== f);
+    while (f.tideFireTick >= tideCfg.fireInterval) {
+      f.tideFireTick -= tideCfg.fireInterval;
+      if (!enemy) continue;
+      // Pick random unused number 1-33
+      let num;
+      const maxNum = 33;
+      let tries = 0;
+      do {
+        num = Math.floor(Math.random() * maxNum) + 1;
+        tries++;
+      } while (f.tideUsed.includes(num) && tries < 200);
+      if (tries >= 200) continue;
+      f.tideUsed.push(num);
+      const imgName = `转发${num}.png`;
+      const dir = `characters/${f.id}/`;
+      const pImg = loadImage(dir + imgName);
+      // Direction toward enemy
+      const edx = enemy.x - f.x, edy = enemy.y - f.y;
+      const edist = Math.sqrt(edx*edx + edy*edy) || 1;
+      const nx = edx / edist, ny = edy / edist;
+      const spd = SPEED;  // base speed = character speed
+      projectiles.push({
+        x: f.x, y: f.y,
+        vx: nx * spd, vy: ny * spd,
+        radius: 120,
+        image: pImg,
+        owner: f,
+        speedMult: 1.3 + f.tideSpeedBonus + 1.0,  // current final + 100% boost
+        boost: 1.0,
+        finalSpeed: 1.3 + f.tideSpeedBonus,
+        speedDecay: 1.0,
+        alive: true,
+        bornTime: 0,
+        bounced: false,
+      });
+    }
+  }
+
+  // ── Update projectiles ──
+  for (const p of projectiles) {
+    if (!p.alive) continue;
+    // Speed decay (linear: boost → 0 over speedDecay seconds)
+    if (p.boost > 0 && p.speedDecay > 0) {
+      p.speedMult = p.finalSpeed + Math.max(0, p.boost * (1 - p.bornTime / p.speedDecay));
+    }
+    const currentSpd = Math.sqrt(p.vx*p.vx + p.vy*p.vy);
+    if (currentSpd > 0.001) {
+      const targetSpd = SPEED * p.speedMult;
+      const r = targetSpd / currentSpd;
+      p.vx *= r; p.vy *= r;
+    }
+    p.x += p.vx * FIXED_DT;
+    p.y += p.vy * FIXED_DT;
+    p.bornTime += FIXED_DT;
+    // Wall: bounce for image projectiles, kill for text projectiles
+    if (p.text) {
+      if (p.x < 0 || p.x > canvas.width || p.y < 0 || p.y > canvas.height) {
+        p.alive = false;
+      }
+    } else {
+      if (p.x - p.radius < 0) { p.x = p.radius; p.vx = Math.abs(p.vx); p.bounced = true; }
+      if (p.x + p.radius > canvas.width) { p.x = canvas.width - p.radius; p.vx = -Math.abs(p.vx); p.bounced = true; }
+      if (p.y - p.radius < 0) { p.y = p.radius; p.vy = Math.abs(p.vy); p.bounced = true; }
+      if (p.y + p.radius > canvas.height) { p.y = canvas.height - p.radius; p.vy = -Math.abs(p.vy); p.bounced = true; }
+    }
+  }
+
+  // ── Projectile vs fighter collisions ──
+  for (const p of projectiles) {
+    if (!p.alive) continue;
+    for (const f of fighters) {
+      if (f.dead) continue;
+      // Skip owner collision for first 0.2 seconds
+      // Skip owner collision while still overlapping, unless bounced off wall
+      if (f === p.owner) {
+        const distToOwner = Math.sqrt((p.x - f.x)*(p.x - f.x) + (p.y - f.y)*(p.y - f.y));
+        if (distToOwner < p.radius + f.radius && !p.bounced) continue;
+      }
+      const fdx = f.x - p.x, fdy = f.y - p.y;
+      const fdist = Math.sqrt(fdx*fdx + fdy*fdy);
+      if (fdist < p.radius + f.radius) {
+        // Text projectile hitting owner: pass through
+        if (p.text && f === p.owner) continue;
+        p.alive = false;
+        // Speed bonus: each dead projectile adds 0.03x to all remaining projectiles
+        const owner = p.owner;
+        if (owner.tideSpeedBonus !== undefined) {
+          owner.tideSpeedBonus += 0.03;
+          // Update all living projectiles of this owner
+          for (const pp of projectiles) {
+            if (pp.owner === owner && pp.alive) {
+              pp.finalSpeed = 1.3 + owner.tideSpeedBonus;
+            }
+          }
+        }
+        if (f === p.owner) {
+          // Heal owner
+          const cfg = getSkillCfg(p.owner, 'tide');
+          const heal = cfg ? (cfg.healMin + Math.random() * (cfg.healMax - cfg.healMin)) : (20 + Math.random() * 20);
+          const actual = Math.min(Math.round(heal), f.maxHp - f.hp);
+          if (actual > 0) { f.hp += actual; addFloatingText(f.x, f.y - f.radius - 20, '+' + actual, '#2ecc71'); }
+          // Speed boost: 30% for 1s, then decay to 0% over next 2s
+          f.effects.push({ type: 'speedBoost', value: 0.3, initialValue: 0.3, timer: 3.0, maxTimer: 3.0, hold: 1.0 });
+          // Change state to heal briefly
+          const prevState = f.state;
+          f.stateImage = loadImage(`characters/${f.id}/` + (cfg ? cfg.healImage : '回血.png'));
+          const healDur = (prevState === 'tiding') ? (cfg ? cfg.healDurationTide : 0.3) : (cfg ? cfg.healDuration : 0.5);
+          setTimeout(() => {
+            if (prevState === 'tiding' && f.stateTimer > 0) {
+              f.stateImage = loadImage(`characters/${f.id}/` + (getSkillCfg(f, 'tide') ? getSkillCfg(f, 'tide').image : '潮汐.png'));
+            } else if (f.state === 'normal') {
+              f.stateImage = f.normalImg || null;
+            }
+          }, healDur * 1000);
+        } else {
+          // Damage enemy
+          let dmg;
+          if (p.damageMin !== undefined) {
+            // Text projectile (friendCircle)
+            dmg = p.damageMin + Math.floor(Math.random() * (p.damageMax - p.damageMin + 1));
+          } else {
+            const cfg2 = getSkillCfg(p.owner, 'tide');
+            dmg = cfg2 ? (cfg2.damageMin + Math.random() * (cfg2.damageMax - cfg2.damageMin)) : (30 + Math.random() * 20);
+          }
+          dealDamage(f, Math.round(dmg), p.owner);
+        }
+        break;
+      }
+    }
+  }
+
+  // Remove dead projectiles
+  projectiles = projectiles.filter(p => p.alive);
+
+  // ── Update effects ──
+  for (const f of fighters) {
+    for (let i = f.effects.length-1; i >= 0; i--) {
+      const e = f.effects[i];
+      e.timer -= dt;
+      if (e.timer <= 0) { f.effects.splice(i, 1); }
+      else if (e.type === 'speedBoost') {
+        // Linear decay, optionally after a hold period
+        const elapsed = (e.maxTimer - e.timer);
+        if (e.hold && elapsed < e.hold) {
+          e.value = e.initialValue; // full power during hold
+        } else if (e.hold && e.maxTimer > e.hold) {
+          e.value = e.initialValue * Math.max(0, (e.maxTimer - elapsed) / (e.maxTimer - e.hold));
+        } else {
+          e.value = e.initialValue * (e.timer / e.maxTimer);
+        }
+      }
+    }
+  }
+
+  // ── Blackface heal (per-interval tick) ──
+  for (const f of fighters) {
+    if (f.state === 'blackface') {
+      f.healTick = (f.healTick || 0) + dt;
+      const bfCfg = getSkillCfg(f, 'blackface');
+      const interval = bfCfg ? (bfCfg.healInterval || 1) : 0.5;
+      const amount = bfCfg ? (bfCfg.healAmount || 30) : 15;
+      while (f.healTick >= interval) {
+        f.healTick -= interval;
+        const healed = Math.min(amount, f.maxHp - f.hp);
+        f.hp += healed;
+        if (healed > 0) addFloatingText(f.x, f.y - f.radius - 20, '+' + Math.round(healed), '#2ecc71');
+      }
+    }
+  }
+
+  // ── Fitness heal/strength tick ──
+  for (const f of fighters) {
+    if (f.state === 'fitting') {
+      f.fitTick = (f.fitTick || 0) + dt;
+      const fitCfg = getSkillCfg(f, 'fitness');
+      if (!fitCfg) continue;
+      const interval = fitCfg.healInterval || 0.5;
+      while (f.fitTick >= interval) {
+        f.fitTick -= interval;
+        // Determine heal amount
+        let healAmt;
+        if (f.strength >= 100) healAmt = 20;
+        else if (f.strength >= (fitCfg.strengthThreshold || 50)) healAmt = 8 + Math.floor(Math.random() * 9); // 8~16
+        else healAmt = 5 + Math.floor(Math.random() * 6); // 5~10
+        // Heal
+        const healed = Math.min(healAmt, f.maxHp - f.hp);
+        if (healed > 0) { f.hp += healed; addFloatingText(f.x, f.y - f.radius - 20, '+' + Math.round(healed), '#2ecc71'); }
+        // Gain strength
+        const gain = fitCfg.strGain || 1;
+        if (f.strength < f.strengthMax) {
+          const oldStr = f.strength;
+          f.strength = Math.min(f.strength + gain, f.strengthMax);
+          // Show yellow +strength
+          addFloatingText(f.x + f.radius * 0.7, f.y - f.radius * 0.6, '+' + Math.round(f.strength - oldStr), '#f39c12');
+          // Update normal image at threshold
+          if (oldStr < (fitCfg.strengthThreshold || 50) && f.strength >= (fitCfg.strengthThreshold || 50)) {
+            const dir = `characters/${f.id}/`;
+            f.normalImg = loadImage(dir + (fitCfg.normalImageHigh || '常态2.png'));
+            if (f.state === 'normal') f.stateImage = f.normalImg;
+            // Update fitness state image if currently in fitness
+            if (f.state === 'fitting') f.stateImage = loadImage(dir + (fitCfg.imageHigh || '健身2.png'));
+          }
+        }
+      }
+    }
+  }
+
+  // ── FriendCircle tick (spawn chars below, heal) ──
+  for (const f of fighters) {
+    if (f.state !== 'friendCircle') continue;
+    const fcCfg = getSkillCfg(f, 'friendCircle');
+    if (!fcCfg || !f.fcSentence) continue;
+    f.fcTick = (f.fcTick || 0) + dt;
+    while (f.fcTick >= (fcCfg.healInterval || 0.5) && f.fcIndex < f.fcSentence.length) {
+      f.fcTick -= (fcCfg.healInterval || 0.5);
+      // Heal
+      const healAmt = (fcCfg.healMin || 6) + Math.floor(Math.random() * ((fcCfg.healMax || 12) - (fcCfg.healMin || 6) + 1));
+      const healed = Math.min(healAmt, f.maxHp - f.hp);
+      if (healed > 0) { f.hp += healed; addFloatingText(f.x, f.y - f.radius - 20, '+' + Math.round(healed), '#2ecc71'); }
+      // Spawn char below, offset per char horizontally
+      const ch = f.fcSentence[f.fcIndex];
+      const offsetX = (f.fcIndex - (f.fcSentence.length - 1) / 2) * 72;
+      f.fcChars.push({
+        char: ch,
+        offsetX,
+        alive: true,
+      });
+      f.fcIndex++;
+    }
+  }
+
+  // ── FriendCircle: chars follow owner ──
+  for (const f of fighters) {
+    if (f.state === 'friendCircle' && f.fcChars) {
+      for (const ch of f.fcChars) {
+        ch.x = f.x + (ch.offsetX || 0);
+        ch.y = f.y + f.radius + 50;
+      }
+    }
+  }
+
+  // ── Probabilistic skill triggers ──
+  // Every ~1 second of gameTime, check
+  staticCheckInterval(dt);
+
+  // ── Update shockwaves ──
+  for (const sw of shockwaves) {
+    if (!sw.active) {
+      sw.delay -= dt;
+      if (sw.delay <= 0) { sw.active = true; sw.timer = sw.duration; }
+      continue;
+    }
+    sw.timer -= dt;
+    if (sw.timer <= 0) continue;
+    // Track owner position
+    const ox = sw.owner.x, oy = sw.owner.y;
+    // Expand radius
+    const progress = 1 - (sw.timer / sw.duration);
+    sw.radius = sw.maxRadius * progress;
+    // Check collision with enemy
+    const enemy = fighters.find(f => f !== sw.owner);
+    if (enemy) {
+      const dx = enemy.x - ox, dy = enemy.y - oy;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist <= sw.radius + enemy.radius) {
+        const hitKey = sw.owner === fighters[0] ? 'swHit0' : 'swHit1';
+        if (!sw[hitKey]) {
+          sw[hitKey] = true;
+          const ratio = 1 - (dist / sw.maxRadius);
+          const dmg = sw.damageMin + (sw.damageMax - sw.damageMin) * Math.max(0, ratio);
+          dealDamage(enemy, dmg, sw.owner);
+          // Push enemy away from center
+          if (dist > 0.01) {
+            const pushForce = 20;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            enemy.x += nx * pushForce;
+            enemy.y += ny * pushForce;
+          }
+          const existingSlow = enemy.effects.find(e => e.type === 'slow');
+          if (existingSlow) {
+            existingSlow.timer = Math.max(existingSlow.timer, sw.slowDuration);
+          } else {
+            enemy.effects.push({ type: 'slow', value: sw.slow, timer: sw.slowDuration, maxTimer: sw.slowDuration });
+          }
+        }
+      }
+    }
+  }
+
+  // Remove expired shockwaves
+  shockwaves = shockwaves.filter(sw => sw.timer > 0 || sw.delay > 0);
+
+  // ── Update floating texts ──
+  for (let i = floatingTexts.length-1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.timer -= dt;
+    ft.y += ft.vy * dt;
+    if (ft.timer <= 0) floatingTexts.splice(i, 1);
+  }
+}
+
+let staticCheckAccum = 0;
+function staticCheckInterval(dt) {
+  staticCheckAccum += dt;
+  while (staticCheckAccum >= 1.0) {
+    staticCheckAccum -= 1.0;
+    for (const f of fighters) {
+      if (f.dead || f.state !== 'normal') continue;
+      // Roar (accumulating probability)
+      const roarCfg = getSkillCfg(f, 'roar');
+      if (roarCfg && f.cooldowns.roar <= 0) {
+        // Init or cap accumulator
+        if (f.roarProbAccum <= 0) f.roarProbAccum = roarCfg.probPerSec || 0.1;
+        const inc = roarCfg.probIncrement || 0.01;
+        if (Math.random() < f.roarProbAccum) {
+          f.roarProbAccum = roarCfg.probPerSec || 0.1; // reset to base
+          triggerSkill(f, 'roar');
+        } else {
+          f.roarProbAccum = Math.min(f.roarProbAccum + inc, 1.0);
+        }
+      }
+      // Blackface
+      const bfCfg = getSkillCfg(f, 'blackface');
+      if (bfCfg && f.cooldowns.blackface <= 0) {
+        if (Math.random() < bfCfg.probPerSec) triggerSkill(f, 'blackface');
+      }
+      // Tide (accumulating probability like roar)
+      const tideCfg = getSkillCfg(f, 'tide');
+      if (tideCfg && !f.cooldowns.tide || f.cooldowns.tide <= 0) {
+        if (!f.roarProbAccum || f.roarProbAccum <= 0) f.roarProbAccum = tideCfg.probPerSec || 0.1;
+        const incT = tideCfg.probIncrement || 0.01;
+        if (Math.random() < f.roarProbAccum) {
+          f.roarProbAccum = tideCfg.probPerSec || 0.1;
+          triggerSkill(f, 'tide');
+        } else {
+          f.roarProbAccum = Math.min(f.roarProbAccum + incT, 1.0);
+        }
+      }
+      // Fitness (accumulating probability)
+      const fitCfg = getSkillCfg(f, 'fitness');
+      if (fitCfg && (!f.cooldowns.fitness || f.cooldowns.fitness <= 0)) {
+        if (!f.fitnessProbAccum || f.fitnessProbAccum <= 0) {
+          f.fitnessProbAccum = (fitCfg.probPerSec || 0.1) + Math.floor(f.strength / 5) * (fitCfg.probPer5Str || 0.01);
+        }
+        const incFit = fitCfg.probIncrement || 0.01;
+        if (Math.random() < f.fitnessProbAccum) {
+          f.fitnessProbAccum = (fitCfg.probPerSec || 0.1) + Math.floor(f.strength / 5) * (fitCfg.probPer5Str || 0.01);
+          triggerSkill(f, 'fitness');
+        } else {
+          f.fitnessProbAccum = Math.min(f.fitnessProbAccum + incFit, 1.0);
+        }
+      }
+      // FriendCircle (accumulating probability)
+      const fcCfg = getSkillCfg(f, 'friendCircle');
+      if (fcCfg && (!f.cooldowns.friendCircle || f.cooldowns.friendCircle <= 0)) {
+        if (!f.fcProbAccum || f.fcProbAccum <= 0) f.fcProbAccum = fcCfg.probPerSec || 0.1;
+        const incFC = fcCfg.probIncrement || 0.01;
+        if (Math.random() < f.fcProbAccum) {
+          f.fcProbAccum = fcCfg.probPerSec || 0.1;
+          triggerSkill(f, 'friendCircle');
+        } else {
+          f.fcProbAccum = Math.min(f.fcProbAccum + incFC, 1.0);
+        }
+      }
+    }
+  }
+}
+
+function revertToNormal(f) {
+  // If friendCircle state ends, fire stored chars as projectiles
+  if (f.state === 'friendCircle' && f.fcChars && f.fcChars.length > 0) {
+    const cfg = getSkillCfg(f, 'friendCircle');
+    const enemy = fighters.find(ff => ff !== f);
+    if (enemy && f.fcChars.length > 0) {
+      // Row center
+      const rowCX = f.x;
+      const rowCY = f.y + f.radius + 50;
+      // Uniform direction: row center → enemy
+      const toEx = enemy.x - rowCX;
+      const toEy = enemy.y - rowCY;
+      const toEnDist = Math.sqrt(toEx*toEx + toEy*toEy) || 1;
+      const enNX = toEx / toEnDist;
+      const enNY = toEy / toEnDist;
+      // Perpendicular to enemy direction (rotate 90° CCW)
+      const perNX = -enNY;
+      const perNY = enNX;
+      const spd = SPEED * 4.0;
+      for (const ch of f.fcChars) {
+        // Position rotated so the row is perpendicular to the shot direction
+        const chX = rowCX + perNX * (ch.offsetX || 0);
+        const chY = rowCY + perNY * (ch.offsetX || 0);
+        const margin = 15;
+        const cx = Math.min(Math.max(chX, margin), canvas.width - margin);
+        const cy = Math.min(Math.max(chY, margin), canvas.height - margin);
+        projectiles.push({
+          x: cx, y: cy,
+          vx: enNX * spd, vy: enNY * spd,
+          radius: 25,
+          image: null,
+          text: ch.char,
+          owner: f,
+          speedMult: 4.0, boost: 0.5, finalSpeed: 3.5, speedDecay: 2.0,
+          alive: true, bornTime: 0, bounced: true,
+          damageMin: cfg ? cfg.damageMin : 30,
+          damageMax: cfg ? cfg.damageMax : 60,
+        });
+      }
+    }
+    f.fcChars = [];
+    f.fcSentence = '';
+  }
+  f.state = 'normal';
+  f.stateTimer = 0;
+  f.stateImage = f.normalImg || null;
+  f.invulnerable = false;
+  f.healTick = 0;
+  f.effects = f.effects.filter(e => e.type !== 'speedBoost');
+}
+
+// ═══════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════
+
+function drawArena() {
+  const W = canvas.width, H = canvas.height;
+  // Fill arena background
+  ctx.fillStyle = '#b8cef0';
+  ctx.fillRect(0, 0, W, H);
+
+  // Outer black border (200% thicker)
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 30;
+  ctx.strokeRect(15, 15, W-30, H-30);
+
+  // Inner accent line
+  ctx.strokeStyle = '#e94560'; ctx.lineWidth = 4;
+  ctx.strokeRect(36, 36, W-72, H-72);
+}
+
+function drawHpBar(f) {
+  const r = f.radius;
+  const sq = r * 0.42;          // side length of each square
+  const gap = r * 0.2;          // gap above character
+  const crossW = sq * 3;        // full cross width/height
+  const crossH = sq * 3;
+
+  // Cross center
+  const cx = f.x;
+  const cy = f.y - r - gap - crossH / 2;
+
+  const left   = cx - sq * 1.5;
+  const top    = cy - sq * 1.5;
+  const right  = cx + sq * 1.5;
+  const bottom = cy + sq * 1.5;
+
+  const ratio = Math.max(0, f.hp / f.maxHp);
+  const hpColor = ratio > 0.5 ? '#2ecc71' : ratio > 0.25 ? '#f39c12' : '#e74c3c';
+
+  // ── Build cross path (5 squares, seamless) ──
+  function crossPath() {
+    ctx.beginPath();
+    ctx.rect(cx - sq/2, top, sq, sq);           // top
+    ctx.rect(left, cy - sq/2, sq, sq);           // left
+    ctx.rect(cx - sq/2, cy - sq/2, sq, sq);      // center
+    ctx.rect(right - sq, cy - sq/2, sq, sq);     // right
+    ctx.rect(cx - sq/2, bottom - sq, sq, sq);    // bottom
+  }
+
+  // ── Fill (clip to cross shape, draw water from bottom) ──
+  ctx.save();
+  crossPath();
+  ctx.clip();
+
+  // Background (empty cup)
+  ctx.fillStyle = '#00000044';
+  ctx.fillRect(left, top, crossW, crossH);
+
+  // Water fill: green rectangle rises from bottom
+  const fillH = crossH * ratio;
+  ctx.fillStyle = hpColor;
+  ctx.fillRect(left, top + crossH - fillH, crossW, fillH);
+  ctx.restore();
+
+  // ── Outer perimeter outline (no internal lines) ──
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - sq/2, top);                           // ← top edge start
+  ctx.lineTo(cx + sq/2, top);                            // → top edge
+  ctx.lineTo(cx + sq/2, cy - sq/2);                      // ↓ right of top sq
+  ctx.lineTo(right, cy - sq/2);                          // → top of right sq
+  ctx.lineTo(right, cy + sq/2);                           // ↓ right edge
+  ctx.lineTo(cx + sq/2, cy + sq/2);                      // ← bottom of right sq
+  ctx.lineTo(cx + sq/2, bottom);                         // ↓ right of bottom sq
+  ctx.lineTo(cx - sq/2, bottom);                         // ← bottom edge
+  ctx.lineTo(cx - sq/2, cy + sq/2);                      // ↑ left of bottom sq
+  ctx.lineTo(left, cy + sq/2);                           // ← bottom of left sq
+  ctx.lineTo(left, cy - sq/2);                           // ↑ left edge
+  ctx.lineTo(cx - sq/2, cy - sq/2);                      // → top of left sq
+  ctx.closePath();
+  ctx.stroke();
+
+  // ── HP number ──
+  const numFontSize = Math.round(sq * 0.85);
+  ctx.font = `bold ${numFontSize}px "Segoe UI", system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 3;
+  ctx.strokeText(Math.ceil(f.hp), cx, cy);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(Math.ceil(f.hp), cx, cy);
+
+  // ── State label below cross ──
+  if (f.state !== 'normal') {
+    const stateNames = { licking: '舔舐', roaring: '咆哮', blackface: '黑脸', tiding: '潮汐', fitting: '健身', friendCircle: '朋友圈' };
+    ctx.fillStyle = '#333';
+    ctx.font = `bold ${Math.round(sq * 0.7)}px "Segoe UI", system-ui, sans-serif`;
+    ctx.fillText(stateNames[f.state] || f.state, cx, bottom + sq * 0.55);
+  }
+}
+
+function drawFighter(f) {
+  const r = f.radius;
+
+  // Body — use state image if available, else fallback to color circle + emoji
+  const currentImg = f.stateImage || null;
+  if (currentImg && currentImg.complete && currentImg.naturalWidth > 0) {
+    const iw = currentImg.naturalWidth, ih = currentImg.naturalHeight;
+    // Cover-fit: scale so smallest dimension fills the circle, crop the rest
+    const scale = Math.max(r*2 / iw, r*2 / ih);
+    const sw = r*2 / scale;
+    const sh = r*2 / scale;
+    const sx = (iw - sw) / 2;
+    const sy = (ih - sh) / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, r, 0, Math.PI*2);
+    ctx.clip();
+    ctx.drawImage(currentImg, sx, sy, sw, sh, f.x - r, f.y - r, r*2, r*2);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = f.color;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, r, 0, Math.PI*2);
+    ctx.fill();
+    // Name fallback
+    ctx.fillStyle = '#333';
+    ctx.font = `bold ${Math.round(r * 0.5)}px "Segoe UI", system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(f.name, f.x, f.y);
+  }
+
+  // Border
+  ctx.strokeStyle = f.invulnerable ? '#f1c40f' : '#00000018';
+  ctx.lineWidth = f.invulnerable ? 4 : 2;
+  ctx.beginPath();
+  ctx.arc(f.x, f.y, r, 0, Math.PI*2);
+  ctx.stroke();
+
+  // Invulnerable glow
+  if (f.invulnerable) {
+    ctx.strokeStyle = '#f1c40f44';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, r + 4, 0, Math.PI*2);
+    ctx.stroke();
+  }
+
+  // ── Strength bar below character ──
+  if (f.strength !== undefined && f.strengthMax) {
+    const barW = r * 1.4;
+    const barH = r * 0.2;
+    const barX = f.x - barW / 2;
+    const barY = f.y + r + 14;
+    const strRatio = f.strength / f.strengthMax;
+    ctx.fillStyle = '#00000044';
+    ctx.fillRect(barX, barY, barW, barH);
+    ctx.fillStyle = '#f39c12';
+    ctx.fillRect(barX, barY, barW * strRatio, barH);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(barX, barY, barW, barH);
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${Math.round(barH * 1.3)}px "Segoe UI", system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(Math.floor(f.strength), f.x, barY + barH / 2);
+  }
+}
+
+function drawShockwaves() {
+  for (const sw of shockwaves) {
+    if (!sw.active) continue;
+    const ox = sw.owner.x, oy = sw.owner.y;
+    const alpha = sw.timer / sw.duration;
+    ctx.strokeStyle = `rgba(255,200,50,${alpha * 0.7})`;
+    ctx.lineWidth = 24 * alpha;
+    ctx.beginPath();
+    ctx.arc(ox, oy, sw.radius, 0, Math.PI*2);
+    ctx.stroke();
+    // Inner ring
+    ctx.strokeStyle = `rgba(255,150,30,${alpha * 0.4})`;
+    ctx.lineWidth = 48 * alpha;
+    ctx.beginPath();
+    ctx.arc(ox, oy, sw.radius * 0.85, 0, Math.PI*2);
+    ctx.stroke();
+  }
+}
+
+function drawProjectiles() {
+  for (const p of projectiles) {
+    if (!p.alive) continue;
+    // Text projectile (friendCircle)
+    if (p.text) {
+      ctx.fillStyle = '#000';
+      ctx.font = 'bold 96px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(p.text, p.x, p.y);
+      continue;
+    }
+    // Image projectile
+    const img = p.image;
+    if (img && img.complete && img.naturalWidth > 0) {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      ctx.drawImage(img, p.x - w/2, p.y - h/2, w, h);
+    } else {
+      ctx.fillStyle = '#888';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 15, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+}
+
+function drawFloatingTexts() {
+  for (const ft of floatingTexts) {
+    const alpha = ft.timer / ft.maxTimer;
+    ctx.font = 'bold 148px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // Black stroke
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 5;
+    ctx.strokeText(ft.text, ft.x, ft.y);
+    // Colored fill
+    ctx.fillStyle = ft.color + Math.floor(alpha * 255).toString(16).padStart(2, '0');
+    ctx.fillText(ft.text, ft.x, ft.y);
+  }
+}
+
+function drawHUD() {
+  const W = canvas.width;
+  if (fighters.length >= 2) {
+    ctx.fillStyle = '#00000066';
+    ctx.font = '45px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    const f0 = fighters[0];
+    const st0 = (f0 && !f0.dead && f0.state !== 'normal') ? ` [${f0.state}]` : '';
+    ctx.fillText(`🟡 ${f0 ? f0.name : '?'}${st0}`, 20, 36);
+    ctx.textAlign = 'right';
+    const f1 = fighters[1];
+    const st1 = (f1 && !f1.dead && f1.state !== 'normal') ? ` [${f1.state}]` : '';
+    ctx.fillText(`${f1 ? f1.name : '?'}${st1} 🔴`, W - 20, 36);
+  }
+}
+
+function draw() {
+  drawArena();
+  drawShockwaves();
+  drawProjectiles();
+  for (const f of fighters) {
+    if (!f.dead) drawHpBar(f);
+  }
+  for (const f of fighters) {
+    if (!f.dead) drawFighter(f);
+  }
+  drawFloatingTexts();
+  drawFCChars();
+  drawHUD();
+  drawWinner();
+}
+
+function drawFCChars() {
+  for (const f of fighters) {
+    if (f.state !== 'friendCircle' || !f.fcChars) continue;
+    for (const ch of f.fcChars) {
+      ctx.fillStyle = '#000';
+      ctx.font = 'bold 72px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(ch.char, ch.x, ch.y);
+    }
+  }
+}
+
+function drawWinner() {
+  if (winner === null) return;
+  const W = canvas.width, H = canvas.height;
+  const wf = fighters[winner];
+
+  // Dark overlay
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fillRect(0, 0, W, H);
+
+  // Winner text
+  ctx.fillStyle = '#f39c12';
+  ctx.font = `bold ${Math.round(W * 0.06)}px "Segoe UI", system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 6;
+  const winText = `${wf.name} 获胜！`;
+  ctx.strokeText(winText, W/2, H/2 - 40);
+  ctx.fillText(winText, W/2, H/2 - 40);
+
+  // Subtitle
+  ctx.fillStyle = '#fff';
+  ctx.font = `bold ${Math.round(W * 0.03)}px "Segoe UI", system-ui, sans-serif`;
+  ctx.strokeText('按 R 重新选择', W/2, H/2 + 40);
+  ctx.fillText('按 R 重新选择', W/2, H/2 + 40);
+}
+
+// ═══════════════════════════════════════
+//  GAME LOOP
+// ═══════════════════════════════════════
+
+function loop(timestamp) {
+  if (gameState !== 'battle') return;
+  if (lastTime === 0) lastTime = timestamp;
+  let rawDt = (timestamp - lastTime) / 1000;
+  lastTime = timestamp;
+
+  fpsFrames++; fpsTime += rawDt;
+  if (fpsTime >= 0.5) { fpsValue = Math.round(fpsFrames/fpsTime); fpsEl.textContent = `${fpsValue} FPS`; fpsFrames = 0; fpsTime = 0; }
+
+  if (rawDt > MAX_DT) rawDt = MAX_DT;
+  accumulator += rawDt;
+
+  while (accumulator >= FIXED_DT) {
+    update(FIXED_DT);
+    accumulator -= FIXED_DT;
+  }
+
+  draw();
+  updateSkillPanel(rawDt);
+  animId = requestAnimationFrame(loop);
+}
+
+// ═══════════════════════════════════════
+//  EVENT BINDINGS
+// ═══════════════════════════════════════
+
+btnStart.addEventListener('click', startBattle);
+btnReset.addEventListener('click', resetToSelection);
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'r' || e.key === 'R') { if (gameState === 'battle') resetToSelection(); }
+  if (e.key === 'Enter' && gameState === 'selection' && !btnStart.disabled) { startBattle(); }
+});
+
+// ═══════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════
+
+canvas.classList.add('hidden');
+loadCharacters();
+</script>
+
+</body>
+</html>
